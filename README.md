@@ -73,4 +73,4 @@ Simple Glossary only reads your notes. It writes to just one: the glossary note,
 
 ## Building
 
-There are no dependencies and no bundler. `node tools/build.mjs` joins the files in `src/` into `dist/simple-glossary/`. To try a build, copy `main.js`, `manifest.json` and `styles.css` into `<vault>/.obsidian/plugins/simple-glossary/`, or open the `sample vault` folder in Obsidian. To put it on GitHub, run `tools/setup-repo.sh`. To release a version, run `tools/release.sh` (`--help` for each). See `CLAUDE.md` for the developer notes.
+There are no dependencies and no bundler. `node tools/build.mjs` joins the files in `src/` into `dist/simple-glossary/`. To try a build, copy `main.js`, `manifest.json` and `styles.css` into `<vault>/.obsidian/plugins/simple-glossary/`, or open the `sample vault` folder in Obsidian. To put it on GitHub, run `tools/setup-repo.sh`. To release the next version, run `tools/release.sh patch` (or `minor`, `major`, or a version such as `0.5.0`). `tools/release.sh current` shows where releases stand, and `tools/release.sh retry` starts GitHub's side again if it fails (`--help` for each). See `CLAUDE.md` for the developer notes.
