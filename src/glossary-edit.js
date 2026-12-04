@@ -112,7 +112,7 @@ function sgAddEntry(text, term, def) {
   const known = sgSameTerm(term, entries)[0];
   const home = known && runs.find((r) => known.line >= r.start && known.line < r.end);
   const target = home || runs.reduce((a, r) => (r.blocks.length >= a.blocks.length ? r : a));
-  target.blocks.push({ lines: [entry], term: sgBareTerm(term) }); // ^socitm sorts under S
+  target.blocks.push({ lines: [entry], term: sgBareTerm(term) }); // ^json sorts under J
   for (const r of runs.slice().reverse()) {
     // from the last run back, so earlier line numbers stay right
     const original = r.blocks.map((b) => b.lines || lines.slice(b.start, b.end));

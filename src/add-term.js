@@ -16,7 +16,7 @@ class SgAddTermModal extends Modal {
     const row = contentEl.createDiv({ cls: 'sg-add-row' });
     this.termEl = row.createEl('input', { type: 'text', cls: 'sg-add-term', attr: { placeholder: 'Term', 'aria-label': 'Term', spellcheck: 'false' } });
     this.defEl = row.createEl('input', { type: 'text', cls: 'sg-add-def', attr: { placeholder: 'What it means', 'aria-label': 'What it means' } });
-    contentEl.createDiv({ cls: 'sg-add-hint', text: 'Start the term with ^ to match it in any case, such as ^socitm.' });
+    contentEl.createDiv({ cls: 'sg-add-hint', text: 'Start the term with ^ to match it in any case, such as ^json.' });
     this.msgEl = contentEl.createDiv({ cls: 'sg-add-message' });
     const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
     // on the left: close this window and look at the glossary itself

@@ -65,13 +65,13 @@ test('cleans definitions', () => {
 });
 
 test('a term starting with ^ matches in any case; the ^ is not part of the term', () => {
-  const e = parseGlossary(['- ^socitm: Society for Innovation, Technology and Modernisation', '- **^Big Data**: large data sets', '- [[^SYMCA]]: South Yorkshire', '- ^ CI/CD: spaced', '- AR: Augmented Reality', '- ^: nothing'].join('\n'));
+  const e = parseGlossary(['- ^json: JavaScript Object Notation', '- **^Big Data**: large data sets', '- [[^API]]: Application Programming Interface', '- ^ CI/CD: spaced', '- AR: Augmented Reality', '- ^: nothing'].join('\n'));
   assert.deepEqual(
     e.map((x) => [x.term, !!x.anyCase]),
     [
-      ['socitm', true],
+      ['json', true],
       ['Big Data', true],
-      ['SYMCA', true],
+      ['API', true],
       ['CI/CD', true],
       ['AR', false],
     ]

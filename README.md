@@ -2,6 +2,13 @@
 
 An Obsidian plugin that reads your glossary note and marks those terms wherever they appear in your other notes. When you hover over a marked term, a tooltip explains it. It works on desktop and on mobile.
 
+> [!NOTE]
+> **0.4.2:** generic example terms in the documentation and in the hint in the Add to glossary window; the plugin is otherwise unchanged. See [the release notes](docs/release-notes/0.4.2.md).
+>
+> **0.4.1:** a tooling release, with the plugin unchanged: the release script works out the next version and can show or retry a release. See [the release notes](docs/release-notes/0.4.1.md).
+>
+> Earlier versions: [all releases on GitHub](https://github.com/27escape/simple-glossary-obsidian/releases).
+
 ![Hovering over LLM in a note shows its meaning, its Wikipedia link and an Open in glossary link](docs/images/glossary-tooltip.png)
 
 ## The glossary note
@@ -25,7 +32,7 @@ Here is a glossary note in Reading view:
 - Everything after it is the explanation. Hashtags are removed from it, so you can still tag entries.
 - The first web address in an entry, or the link on the term itself, appears in the tooltip as a clickable link.
 - Headings, ordinary paragraphs, tasks, code blocks and frontmatter are ignored.
-- Start a term with `^` to match it in any case, whatever the *Match case* setting: `- ^socitm: Society for Innovation, Technology and Modernisation` matches "socitm", "Socitm" and "SOCITM". The `^` isn't shown in the tooltip, and it works for bold and linked terms too (`**^socitm**`).
+- Start a term with `^` to match it in any case, whatever the *Match case* setting: `- ^json: JavaScript Object Notation` matches "json", "Json" and "JSON". The `^` isn't shown in the tooltip, and it works for bold and linked terms too (`**^json**`).
 - A term can have more than one meaning: list it once for each, such as `- PMO: Project Management Office` and `- PMO: Portfolio Management Office`. The tooltip shows every meaning, numbered and in glossary order, each with its own link. An exact repeat of the same meaning is ignored.
 - The plugin rereads the glossary whenever you save it. If you rename or move the glossary note, the plugin follows it.
 
@@ -35,7 +42,7 @@ Here is a glossary note in Reading view:
 - A term only matches as a whole word: `AR` matches "AR", "AR-based" and "(AR)", but not "ARM" or "CAR".
 - Terms that contain symbols, such as `CI/CD`, match as written.
 - Simple plurals count too, so `BA` also matches "BAs" and "BA's".
-- A link whose text is a term, such as `[[SYMCA]]`, gets the tooltip every time; clicking it still follows the link.
+- A link whose text is a term, such as `[[API]]`, gets the tooltip every time; clicking it still follows the link.
 - Nothing else is marked in code, links, tags, web addresses, headings, frontmatter, comments or maths, or in the glossary note itself.
 - **Hover** over a marked term to see what it means. The tooltip stays open while your pointer is over it, so you can click its links.
 - **Click** a term in Reading view to open the glossary at that entry. While editing, Ctrl-click it (Cmd-click on a Mac), or use *Open in glossary* in the tooltip.

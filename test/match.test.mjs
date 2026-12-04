@@ -83,7 +83,7 @@ test('firstLines gives the line of each first use', () => {
   assert.equal(lines.get('AR'), 3);
 });
 
-// bug: "[[SYMCA]]" in a note was never marked, because links are skipped
+// bug: "[[API]]" in a note was never marked, because links are skipped
 test('links to a term are marked on the text they show', () => {
   const text = 'see [[AR]], [[AR#Uses|AR]], [[Other|BA]], [BA](x.md), [[ARM]], ![[AR]], `[[AR]]`';
   const shown = (h) => text.slice(h.from, h.to);
@@ -112,32 +112,32 @@ test('skipRanges can leave links out', () => {
 });
 
 test('^ terms match in any case, the others as written', () => {
-  const mx = buildMatcher([{ term: 'AR' }, { term: 'socitm', anyCase: true }, { term: 'Big Data', anyCase: true }]);
-  const text = 'Socitm, SOCITM, socitm and Socitms; BIG DATA and big data; AR not ar';
+  const mx = buildMatcher([{ term: 'AR' }, { term: 'json', anyCase: true }, { term: 'Big Data', anyCase: true }]);
+  const text = 'Json, JSON, json and JSONs; BIG DATA and big data; AR not ar';
   assert.deepEqual(
     findTerms(text, mx).map((h) => [text.slice(h.from, h.to), h.term]),
     [
-      ['Socitm', 'socitm'],
-      ['SOCITM', 'socitm'],
-      ['socitm', 'socitm'],
-      ['Socitms', 'socitm'],
+      ['Json', 'json'],
+      ['JSON', 'json'],
+      ['json', 'json'],
+      ['JSONs', 'json'],
       ['BIG DATA', 'Big Data'],
       ['big data', 'Big Data'],
       ['AR', 'AR'],
     ]
   );
-  assert.deepEqual(linkTerms('[[SOCITM]] and [Socitm](x.md)', mx).map((h) => h.term), ['socitm', 'socitm']);
+  assert.deepEqual(linkTerms('[[JSON]] and [Json](x.md)', mx).map((h) => h.term), ['json', 'json']);
 });
 
 test('text written exactly as a term gets that entry before a ^ one', () => {
-  const mx = buildMatcher([{ term: 'Socitm', def: 'exact' }, { term: 'socitm', def: 'any', anyCase: true }]);
-  assert.equal(mx.entryOf('Socitm').def, 'exact');
-  assert.equal(mx.entryOf('SOCITM').def, 'any');
+  const mx = buildMatcher([{ term: 'JSON', def: 'exact' }, { term: 'json', def: 'any', anyCase: true }]);
+  assert.equal(mx.entryOf('JSON').def, 'exact');
+  assert.equal(mx.entryOf('Json').def, 'any');
 });
 
 test('with Match case off, ^ makes no difference', () => {
-  const mx = buildMatcher([{ term: 'AR' }, { term: 'socitm', anyCase: true }], { caseSensitive: false });
-  assert.deepEqual(findTerms('ar SOCITM', mx).map((h) => h.term), ['AR', 'socitm']);
+  const mx = buildMatcher([{ term: 'AR' }, { term: 'json', anyCase: true }], { caseSensitive: false });
+  assert.deepEqual(findTerms('ar JSON', mx).map((h) => h.term), ['AR', 'json']);
 });
 
 test('a term listed twice: both meanings, in glossary order', () => {

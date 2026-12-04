@@ -29,5 +29,7 @@ Obsidian plugin, desktop and mobile: reads a glossary note, marks its terms in o
 - Runs on mobile too: only Obsidian's own APIs and the DOM (no Node or Electron modules, checked by `tools/check.mjs`). On mobile (`Platform.isMobile`) a tap shows the tooltip (`onTap` in `open.js`) instead of hover and click.
 - Keep settings keys and command ids; migrate saved settings on load when a default changes.
 - Use British English in UI text and docs.
+- Examples, tests and docs use generic terms only (API, JSON, KPI…), never terms from the user's own notes or vaults. Don't list such terms anywhere in the repo either, not even as a list of terms to block: that would publish them too.
+- README: the `[!NOTE]` block at the top shows only the current and the previous release, one line each linking to its notes in `docs/release-notes/`, then "Earlier versions: all releases on GitHub" (https://github.com/27escape/simple-glossary-obsidian/releases). Each release replaces the older of the two lines.
 - Files: one job each, target under 400 lines (soft cap 500). New feature = new file + entry in `tools/files.json` + `node tools/map.mjs`.
 - Every bug fixed gets a unit test or a check. Commits have no Claude attribution lines (no "Co-Authored-By: Claude", no "Claude-Session"); the author is Kevin Mulholland <kevin@27escape.com>.

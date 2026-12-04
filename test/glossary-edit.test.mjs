@@ -17,9 +17,9 @@ test('adds the entry and sorts the list, ignoring Markdown and case', () => {
     '',
     'Short name and description, one per line.',
     '',
-    '- **MCA**: Mayoral Combined Authority',
+    '- **NAS**: Network Attached Storage',
     '- [RAG](https://example.org/rag) Retrieval-Augmented Generation #ai',
-    '- GMCA: Greater Manchester Combined Authority',
+    '- GPU: Graphics Processing Unit',
     '- **ai**: lower-case term',
     '',
     'Last line.',
@@ -27,9 +27,9 @@ test('adds the entry and sorts the list, ignoring Markdown and case', () => {
   assert.deepEqual(add(before, 'KPI', 'Key Performance Indicator'), [
     ...before.slice(0, 7),
     '- **ai**: lower-case term',
-    '- GMCA: Greater Manchester Combined Authority',
+    '- GPU: Graphics Processing Unit',
     '- KPI: Key Performance Indicator',
-    '- **MCA**: Mayoral Combined Authority',
+    '- **NAS**: Network Attached Storage',
     '- [RAG](https://example.org/rag) Retrieval-Augmented Generation #ai',
     '',
     'Last line.',
@@ -73,7 +73,7 @@ test('spaces are tidied', () => {
 
 test('refuses a meaning a term already has (any case), empty fields and Markdown characters in the term', () => {
   assert.equal(add(['- **AR**: Augmented Reality'], 'ar', 'augmented reality.').error, 'AR already has that meaning.');
-  assert.equal(add(['- GMCA: Greater Manchester'], 'GMCA', 'Greater Manchester').error, 'GMCA already has that meaning.');
+  assert.equal(add(['- GPU: Graphics Processing Unit'], 'GPU', 'Graphics Processing Unit').error, 'GPU already has that meaning.');
   assert.equal(sgCheckEntry('', 'x', []), 'Enter the term.');
   assert.equal(sgCheckEntry('AR', '', []), 'Enter what it means.');
   for (const t of ['A:B', '**A**', 'A[1]', '#A', 'A|B', '`A`', 'A_B', '<A>']) assert.match(sgCheckEntry(t, 'x', []), /can't contain/);
@@ -82,7 +82,7 @@ test('refuses a meaning a term already has (any case), empty fields and Markdown
 test('new entries are plain "TERM: def" and read back with the same term', () => {
   const { parseGlossary } = load(['parseGlossary']);
   assert.equal(sgCheckEntry('x'.repeat(41), 'y', []), 'A term can be 40 characters at most.');
-  for (const term of ['AR', 'CI/CD', 'C++', 'R&D', '5G', 'Socitm', 'Big Data', 'e-mail', 'x'.repeat(40)]) {
+  for (const term of ['AR', 'CI/CD', 'C++', 'R&D', '5G', 'Json', 'Big Data', 'e-mail', 'x'.repeat(40)]) {
     const r = sgAddEntry('# Glossary\n', term, 'what it means');
     assert.equal(r.error, undefined, term);
     assert.match(r.text, new RegExp(`^- ${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: what it means$`, 'm'));
@@ -92,9 +92,9 @@ test('new entries are plain "TERM: def" and read back with the same term', () =>
 });
 
 test('a ^ term is written with its ^, sorted without it, and checked for duplicates without it', () => {
-  assert.deepEqual(add(['- RAID: risks', '- TA: Technical Architect'], '^ socitm', 'Society for Innovation'), ['- RAID: risks', '- ^socitm: Society for Innovation', '- TA: Technical Architect']);
-  assert.equal(add(['- Socitm: Society'], '^socitm', 'Society').error, 'Socitm already has that meaning.');
-  assert.equal(add(['- ^socitm: Society'], 'SOCITM', 'society').error, 'socitm already has that meaning.');
+  assert.deepEqual(add(['- RAID: risks', '- TA: Technical Architect', '- XML: x'], '^ json', 'JavaScript Object Notation'), ['- ^json: JavaScript Object Notation', '- RAID: risks', '- TA: Technical Architect', '- XML: x']);
+  assert.equal(add(['- JSON: Object Notation'], '^json', 'Object Notation').error, 'JSON already has that meaning.');
+  assert.equal(add(['- ^json: Object Notation'], 'JSON', 'object notation').error, 'json already has that meaning.');
   assert.equal(sgCheckEntry('^', 'x', []), 'Enter the term.');
   assert.match(sgCheckEntry('A^B', 'x', []), /can't contain/);
   assert.equal(sgCheckEntry('^' + 'x'.repeat(40), 'y', []), 'A term can be 40 characters at most.');

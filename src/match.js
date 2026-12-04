@@ -22,7 +22,7 @@ function sgAnyCase(term) {
  * entries → { re, entryOf(text) } or null when there are no terms.
  * opts.caseSensitive (default true), opts.plurals (default true: "BAs", "AR's").
  * Entries with anyCase (written ^term in the glossary) match in any case even when caseSensitive is on;
- * text that matches a term exactly as written gets that entry first ("Socitm" before "^socitm").
+ * text that matches a term exactly as written gets that entry first ("JSON" before "^json").
  */
 function buildMatcher(entries, opts = {}) {
   const cs = opts.caseSensitive !== false;

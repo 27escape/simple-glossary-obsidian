@@ -2,7 +2,7 @@
 // An entry is a list item (-, *, + or 1.) in one of these forms:
 //   **TERM**: definition    __TERM__: definition    [TERM](https://…) definition
 //   [[TERM]]: definition    TERM: definition
-// A term starting with ^ (such as ^socitm or **^socitm**) matches in any case: the ^ is dropped from term
+// A term starting with ^ (such as ^json or **^json**) matches in any case: the ^ is dropped from term
 // and anyCase is set. Hashtags are taken out of the definition (kept in tags); the first URL is kept in url.
 // line is the 0-based line of the entry, used to open the glossary at that entry.
 
