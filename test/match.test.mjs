@@ -160,3 +160,26 @@ test('a term listed twice: both meanings, in glossary order', () => {
   assert.deepEqual(defs('PMO', false).length, 4);
   assert.deepEqual(defs('AR'), ['Augmented Reality']);
 });
+
+// review fix: in [API](API.md) the term was looked for from the end, so the mark landed inside the address
+test('a Markdown link is marked on its own text, even when the address has the same word', () => {
+  const mx = buildMatcher([{ term: 'API' }, { term: 'AR' }]);
+  const shown = (text) => linkTerms(text, mx).map((h) => [h.from, text.slice(h.from, h.to)]);
+  assert.deepEqual(shown('See [API](API.md) here'), [[5, 'API']]);
+  assert.deepEqual(shown('See [[Glossary#API|API]] and [[API|API]]'), [[19, 'API'], [35, 'API']]);
+});
+
+// review fix: the web address inside the link was a part to skip, so the whole link was dropped while editing
+test('a link to a web page is marked; a link inside code is not', () => {
+  const mx = buildMatcher([{ term: 'AR' }]);
+  const text = 'See [AR](https://example.org/AR) and `[AR](x.md)` and <!-- [[AR]] -->';
+  assert.deepEqual(linkTerms(text, mx).map((h) => [h.from, text.slice(h.from, h.to)]), [[5, 'AR']]);
+});
+
+test('sgSkips gives the same ranges as skipRanges, in one pass', () => {
+  const { sgSkips } = load(['sgSkips']);
+  const text = '---\na: 1\n---\n# AR\n`AR` [[AR]] [AR](x.md) https://x.org #AR %% c %%\n```\nAR\n```\n';
+  const s = sgSkips(text);
+  assert.deepEqual(s.all, skipRanges(text));
+  assert.deepEqual(s.noLinks, skipRanges(text, { links: false }));
+});

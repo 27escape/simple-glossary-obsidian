@@ -21,7 +21,8 @@ class SimpleGlossaryPlugin extends Plugin {
     this.matcher = null;
     this.firstCache = null;
     this.status = '';
-    this.docs = new Set();
+    this.docs = new Map(); // document → its listeners [type, handler, capture]
+    this.reloadSeq = 0;
     this.tooltip = new SgTooltip(this);
     this.reloadSoon = debounce(() => this.reload(), 400, true);
 
@@ -30,6 +31,7 @@ class SimpleGlossaryPlugin extends Plugin {
     this.registerEditorExtension(sgEditorExtension(this));
     this.watchDocument(document);
     this.registerEvent(this.app.workspace.on('window-open', (win) => this.watchDocument(win.doc)));
+    this.registerEvent(this.app.workspace.on('window-close', (win) => this.unwatchDocument(win.doc)));
 
     const isGlossary = (f) => f && f.path === this.glossaryPathResolved();
     this.registerEvent(this.app.vault.on('modify', (f) => isGlossary(f) && this.reloadSoon()));
@@ -64,7 +66,7 @@ class SimpleGlossaryPlugin extends Plugin {
 
   onunload() {
     if (this.tooltip) this.tooltip.hide();
-    for (const doc of this.docs || []) doc.body.removeClasses(Object.keys(SG_LOOKS).map((k) => `sg-look-${k}`));
+    for (const doc of [...(this.docs || new Map()).keys()]) this.unwatchDocument(doc);
   }
 
   async saveSettings() {
@@ -86,15 +88,29 @@ class SimpleGlossaryPlugin extends Plugin {
     return f instanceof TFile ? f : null;
   }
 
-  /** Read the glossary note again and refresh every open note. */
+  /**
+   * Read the glossary note again and refresh every open note. Reloads can overlap (a save, a rename, the Add to
+   * glossary window): each is numbered, and a read that finishes after a newer reload has started is dropped.
+   */
   async reload() {
+    const seq = ++this.reloadSeq;
     const file = this.glossaryFile();
     if (!file) {
       const p = this.settings.glossaryPath;
       this.setEntries([], p ? `Note not found: ${p}` : 'No glossary note chosen yet.');
       return;
     }
-    const entries = parseGlossary(await this.app.vault.cachedRead(file));
+    let text;
+    try {
+      text = await this.app.vault.cachedRead(file);
+    } catch (e) {
+      if (seq !== this.reloadSeq) return;
+      this.status = `Couldn't read ${file.path}: ${e.message || e}`; // keep the terms already loaded
+      if (this.settingTab) this.settingTab.showStatus();
+      return;
+    }
+    if (seq !== this.reloadSeq) return;
+    const entries = parseGlossary(text);
     this.setEntries(entries, `${entries.length} ${entries.length === 1 ? 'term' : 'terms'} read from ${file.path}`);
   }
 
@@ -130,6 +146,7 @@ class SimpleGlossaryPlugin extends Plugin {
   }
 
   refreshViews() {
+    if (this.tooltip) this.tooltip.hide(); // the term it belongs to is about to be drawn again
     this.app.workspace.iterateAllLeaves((leaf) => {
       const v = leaf.view;
       if (!v || v.getViewType() !== 'markdown') return;
@@ -143,21 +160,37 @@ class SimpleGlossaryPlugin extends Plugin {
     for (const k of Object.keys(SG_LOOKS)) doc.body.toggleClass(`sg-look-${k}`, this.settings.look === k);
   }
 
-  /** Hover and click (desktop) or tap (mobile), and the look, for the main window and each pop-out window. */
+  /**
+   * Hover and click (desktop) or tap (mobile), and the look, for the main window and each pop-out window.
+   * The listeners are kept so unwatchDocument can take them off when a pop-out window closes (and on unload).
+   */
   watchDocument(doc) {
     if (!doc || this.docs.has(doc)) return;
-    this.docs.add(doc);
+    const on = [];
+    const add = (type, fn, capture = false) => {
+      doc.addEventListener(type, fn, capture);
+      on.push([type, fn, capture]);
+    };
+    this.docs.set(doc, on);
     this.applyLook(doc);
     if (Platform.isMobile) {
       // no hover on a touchscreen: a tap shows the tooltip (see onTap in open.js)
-      this.registerDomEvent(doc, 'click', (e) => this.onTap(e));
+      add('click', (e) => this.onTap(e));
     } else {
-      this.registerDomEvent(doc, 'mouseover', (e) => this.tooltip.onOver(e));
-      this.registerDomEvent(doc, 'mouseout', (e) => this.tooltip.onOut(e));
-      this.registerDomEvent(doc, 'mousedown', (e) => this.onMouseDown(e), true);
-      this.registerDomEvent(doc, 'click', (e) => this.onClick(e));
+      add('mouseover', (e) => this.tooltip.onOver(e));
+      add('mouseout', (e) => this.tooltip.onOut(e));
+      add('mousedown', (e) => this.onMouseDown(e), true);
+      add('click', (e) => this.onClick(e));
     }
-    this.registerDomEvent(doc, 'keydown', (e) => e.key === 'Escape' && this.tooltip.hide());
-    this.registerDomEvent(doc, 'scroll', (e) => this.tooltip.onScroll(e), true);
+    add('keydown', (e) => e.key === 'Escape' && this.tooltip.hide());
+    add('scroll', (e) => this.tooltip.onScroll(e), true);
+  }
+
+  unwatchDocument(doc) {
+    const on = this.docs.get(doc);
+    if (!on) return;
+    for (const [type, fn, capture] of on) doc.removeEventListener(type, fn, capture);
+    if (doc.body) doc.body.removeClasses(Object.keys(SG_LOOKS).map((k) => `sg-look-${k}`));
+    this.docs.delete(doc);
   }
 }

@@ -111,6 +111,9 @@ Object.assign(SimpleGlossaryPlugin.prototype, {
     let result = null;
     try {
       if (file) {
+        // check against the note as it is now, so a refused entry writes nothing
+        result = sgAddEntry(await this.app.vault.read(file), term, def);
+        if (result.error) return result;
         // process() reads and writes in one step, so nothing typed in the glossary meanwhile is lost
         await this.app.vault.process(file, (text) => {
           result = sgAddEntry(text, term, def);

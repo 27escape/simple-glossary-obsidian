@@ -54,3 +54,23 @@ test('editor marks terms written as links, every time, in order', () => {
     ]
   );
 });
+
+// review fix: every key worked through the whole note; now marks move with the text and are worked out once typing pauses
+test('editor: a change moves the marks at once and looks through the note again after a pause', async () => {
+  const plugin = fakePlugin();
+  const Cls = sgEditorExtension(plugin);
+  let dispatched = 0;
+  const view = { ...fakeView('AR'), dispatch: () => dispatched++ };
+  const ed = new Cls(view);
+  let mapped = 0;
+  const moved = { map: () => (mapped++, moved) };
+  ed.decorations = moved;
+  ed.update({ docChanged: true, changes: {}, transactions: [], view });
+  ed.update({ docChanged: true, changes: {}, transactions: [], view });
+  assert.equal(ed.decorations, moved);
+  assert.equal(mapped, 2);
+  assert.equal(dispatched, 0);
+  await new Promise((r) => setTimeout(r, 250));
+  assert.equal(dispatched, 1); // one refresh after the pause, not one per change
+  ed.destroy();
+});

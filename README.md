@@ -3,7 +3,7 @@
 An Obsidian plugin that reads your glossary note and marks those terms wherever they appear in your other notes. When you hover over a marked term, a tooltip explains it. It works on desktop and on mobile.
 
 > [!NOTE]
-> **0.4.2:** generic example terms in the documentation and in the hint in the Add to glossary window; the plugin is otherwise unchanged. See [the release notes](docs/release-notes/0.4.2.md).
+> **0.4.2:** fixes for terms written as links (Markdown links and links to web pages are marked on the right text, and Reading view marks them every time), more reliable glossary reloads, faster typing in long notes, and a tooltip that works with the keyboard and screen readers. See [the release notes](docs/release-notes/0.4.2.md).
 >
 > **0.4.1:** a tooling release, with the plugin unchanged: the release script works out the next version and can show or retry a release. See [the release notes](docs/release-notes/0.4.1.md).
 >

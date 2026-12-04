@@ -57,7 +57,7 @@ Object.assign(SimpleGlossaryPlugin.prototype, {
       if (info) {
         allowed = new Set();
         for (const [term, line] of this.firstLinesFor(info.text)) if (line >= info.lineStart && line <= info.lineEnd) allowed.add(term);
-        if (!allowed.size) return;
+        // no early return when nothing is allowed here: links to terms are still marked (sgMarkDom's last step)
       }
     }
     sgMarkDom(el, this.matcher, { firstOnly: s.firstOnly, allowed });

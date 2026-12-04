@@ -96,7 +96,7 @@ class SgSettingTab extends PluginSettingTab {
           .onChange(async (v) => {
             s.look = v;
             await p.saveSettings();
-            for (const doc of p.docs) p.applyLook(doc);
+            for (const doc of p.docs.keys()) p.applyLook(doc);
           })
       );
     new Setting(containerEl)

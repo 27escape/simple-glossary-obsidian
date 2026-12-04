@@ -2,6 +2,9 @@
 // so its links can be clicked. Built with DOM calls only (no HTML strings).
 
 const SG_HIDE_DELAY = 250; // ms after the pointer leaves the term or the tooltip
+// mobile: a tap while editing opens the keyboard, which scrolls the note; scrolls this soon after showing are ignored
+const SG_SCROLL_GRACE = 600; // ms
+let sgTipCount = 0; // for each tooltip's id (aria-describedby)
 
 function sgShortUrl(url) {
   const s = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -15,6 +18,7 @@ class SgTooltip {
     this.target = null; // the term it belongs to
     this.showTimer = 0;
     this.hideTimer = 0;
+    this.shownAt = 0;
   }
 
   inside(node) {
@@ -40,7 +44,9 @@ class SgTooltip {
   }
 
   onScroll(evt) {
-    if (this.el && !this.el.contains(evt.target)) this.hide();
+    if (!this.el || this.el.contains(evt.target)) return;
+    if (Platform.isMobile && Date.now() - this.shownAt < SG_SCROLL_GRACE) return;
+    this.hide();
   }
 
   cancelHide() {
@@ -56,6 +62,7 @@ class SgTooltip {
     window.clearTimeout(this.showTimer);
     window.clearTimeout(this.hideTimer);
     if (this.el) this.el.remove();
+    if (this.target && this.target.removeAttribute) this.target.removeAttribute('aria-describedby');
     this.el = null;
     this.target = null;
   }
@@ -66,7 +73,7 @@ class SgTooltip {
     if (!meanings.length || !termEl.isConnected) return;
     this.hide();
     const many = meanings.length > 1;
-    const tip = termEl.ownerDocument.body.createDiv({ cls: 'sg-tooltip' });
+    const tip = termEl.ownerDocument.body.createDiv({ cls: 'sg-tooltip', attr: { role: 'tooltip', id: `sg-tooltip-${++sgTipCount}` } });
     const head = tip.createDiv({ cls: 'sg-tooltip-term', text: meanings[0].term });
     if (many) head.createSpan({ cls: 'sg-tooltip-count', text: `${meanings.length} meanings` });
     meanings.forEach((m, i) => {
@@ -81,20 +88,26 @@ class SgTooltip {
     });
     const links = tip.createDiv({ cls: 'sg-tooltip-links' });
     if (!many && meanings[0].url) this.addUrl(links, meanings[0].url);
-    const open = links.createEl('a', { cls: 'sg-tooltip-open', text: 'Open in glossary' });
-    open.addEventListener('click', (e) => {
+    // a button for the keyboard and screen readers: focusable, and Enter or Space opens the entry
+    const open = links.createEl('a', { cls: 'sg-tooltip-open', text: 'Open in glossary', attr: { role: 'button', tabindex: '0' } });
+    const openEntry = (e) => {
       e.preventDefault();
       this.hide();
       this.plugin.openEntry(meanings[0], e);
-    });
+    };
+    open.addEventListener('click', openEntry);
+    open.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && openEntry(e));
     tip.addEventListener('mouseleave', (e) => !this.inside(e.relatedTarget) && this.scheduleHide());
     this.el = tip;
     this.target = termEl;
+    this.shownAt = Date.now();
+    termEl.setAttribute('aria-describedby', tip.id); // a screen reader reads the meaning with the term
     this.place(tip, termEl);
   }
 
   addUrl(parent, url) {
-    const a = parent.createEl('a', { cls: 'sg-tooltip-url', text: sgShortUrl(url), attr: { title: url } });
+    // a real link (href: http or https only, from parse.js), so the keyboard reaches it and Enter follows it
+    const a = parent.createEl('a', { cls: 'sg-tooltip-url', text: sgShortUrl(url), attr: { href: url, title: url } });
     a.addEventListener('click', (e) => {
       e.preventDefault();
       this.hide();

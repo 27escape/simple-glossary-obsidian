@@ -97,14 +97,11 @@ const SG_SKIP_INLINE = [
 
 const SG_LINK_SKIPS = [SG_SKIP_INLINE[3], SG_SKIP_INLINE[4]];
 
-/**
- * Ranges of a Markdown note to leave alone: frontmatter, code blocks, $$ maths, headings and SG_SKIP_INLINE. Sorted, merged.
- * opts.links === false: leave links out of the ranges (for linkTerms, which looks inside them).
- */
-function skipRanges(text, opts = {}) {
+/** The parts of a note to leave alone, unsorted: { base: everything but links, links: wikilinks and Markdown links }. */
+function sgRawSkips(text) {
   const r = [];
+  const links = [];
   const add = (a, b) => b > a && r.push([a, b]);
-  text = String(text || '');
   if (/^---\r?\n/.test(text)) {
     const end = /\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/g;
     end.lastIndex = 3;
@@ -141,19 +138,38 @@ function skipRanges(text, opts = {}) {
   }
   if (fence || math) add(start, text.length);
   for (const re of SG_SKIP_INLINE) {
-    if (opts.links === false && SG_LINK_SKIPS.includes(re)) continue;
+    const into = SG_LINK_SKIPS.includes(re) ? links : r;
     re.lastIndex = 0;
     let m;
-    while ((m = re.exec(text))) add(m.index, m.index + m[0].length);
+    while ((m = re.exec(text))) into.push([m.index, m.index + m[0].length]);
   }
-  r.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return { base: r, links };
+}
+
+/** Ranges sorted and merged, as new arrays. */
+function sgMerge(ranges) {
   const merged = [];
-  for (const x of r) {
+  for (const x of ranges.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
     const last = merged[merged.length - 1];
     if (last && x[0] <= last[1]) last[1] = Math.max(last[1], x[1]);
     else merged.push([x[0], x[1]]);
   }
   return merged;
+}
+
+/**
+ * Ranges of a Markdown note to leave alone: frontmatter, code blocks, $$ maths, headings and SG_SKIP_INLINE. Sorted, merged.
+ * opts.links === false: leave links out of the ranges (for linkTerms, which looks inside them).
+ */
+function skipRanges(text, opts = {}) {
+  const { base, links } = sgRawSkips(String(text || ''));
+  return sgMerge(opts.links === false ? base : base.concat(links));
+}
+
+/** Both kinds at once, working through the note only once (the editor needs both on every change). */
+function sgSkips(text) {
+  const { base, links } = sgRawSkips(String(text || ''));
+  return { all: sgMerge(base.concat(links)), noLinks: sgMerge(base) };
 }
 
 // [[target#heading|alias]] and [text](url); embeds (with "!") are left alone
@@ -164,26 +180,31 @@ const SG_LINKS = [
 
 /**
  * Links whose shown text (or wikilink target) is a glossary term → [{ from, to, term, link: true }], sorted.
- * from/to cover the text the link shows. Links in code, comments and other skipped parts are ignored.
+ * from/to cover the text the link shows. Links whose text is in code, comments and other skipped parts are ignored.
  * These are marked every time: a link is a deliberate mention, so "first use only" doesn't apply.
+ * skip: skipRanges(text, { links: false }), if already worked out.
  */
-function linkTerms(text, matcher) {
+function linkTerms(text, matcher, skip) {
   const out = [];
   if (!matcher || !text || text.indexOf('[') < 0) return out;
-  const skip = skipRanges(text, { links: false });
+  skip = skip || skipRanges(text, { links: false });
   const skipped = (a, b) => skip.some(([x, y]) => x < b && a < y);
   for (const L of SG_LINKS) {
     const re = new RegExp(L.re.source, L.re.flags);
     let m;
     while ((m = re.exec(text))) {
       if (m[1]) continue; // embed
-      const shown = m[L.alias] !== undefined ? m[L.alias] : m[L.target];
-      const start = m[L.alias] !== undefined ? m.index + m[0].lastIndexOf(m[L.alias]) : m.index + 2;
+      const alias = m[L.alias] !== undefined;
+      const shown = alias ? m[L.alias] : m[L.target];
+      // where the shown text starts: [text](url) just after "[", [[target|alias]] just before "]]", [[target]] after "[["
+      // (from the link's own shape, never by searching for the text: "[API](API.md)" has it twice)
+      const start = L.target === undefined ? m.index + 1 : alias ? m.index + m[0].length - 2 - shown.length : m.index + 2;
       const entry = matcher.entryOf(shown.trim()) || (L.target && matcher.entryOf(m[L.target].trim()));
       if (!entry) continue;
       const from = start + (shown.length - shown.trimStart().length);
       const to = from + shown.trim().length;
-      if (!skipped(m.index, m.index + m[0].length)) out.push({ from, to, term: entry.term, link: true });
+      // only the shown text counts: the web address inside [AR](https://…) is skipped, but the link text isn't
+      if (!skipped(from, to)) out.push({ from, to, term: entry.term, link: true });
     }
   }
   return out.sort((a, b) => a.from - b.from);
